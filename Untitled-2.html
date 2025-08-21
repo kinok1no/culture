@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>インタラクティブ・カルチャーマップ：日本 vs エジプト</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutrals -->
+    <!-- Application Structure Plan: A single-page dashboard structure. It starts with a radar chart for a high-level, holistic comparison of the two cultures. Below, a grid of 8 interactive buttons allows users to select a specific cultural dimension. Clicking a button updates a "Detailed View" section, which shows a simple visual scale for that dimension and side-by-side text descriptions. This flow—from general overview to specific, user-selected detail—provides an intuitive and efficient way to explore the report's content. The final section offers actionable collaboration tips. -->
+    <!-- Visualization & Content Choices: Report Info: Overall cultural comparison across 8 metrics -> Goal: Compare/Organize -> Viz: Radar Chart (using Chart.js) for an immediate visual synthesis of cultural "shapes". Report Info: Specific position on one scale -> Goal: Compare/Inform -> Viz: A dynamic horizontal scale built with HTML/CSS, updated via vanilla JS, for a clear, focused comparison. Report Info: Detailed explanations and tips -> Goal: Inform -> Presentation: Dynamically updated text blocks in a side-by-side layout to facilitate direct comparison. This structure avoids context switching and makes the differences and similarities easy to grasp. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #FDFBF8;
+            color: #333333;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 50vh;
+            max-height: 450px;
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+        }
+        .nav-button.active {
+            background-color: #00529B;
+            color: #FFFFFF;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .scale-bar {
+            position: relative;
+            width: 100%;
+            height: 8px;
+            background-color: #E0E0E0;
+            border-radius: 4px;
+        }
+        .scale-dot {
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .dot-jp { background-color: #1976D2; }
+        .dot-eg { background-color: #D32F2F; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">インタラクティブ・カルチャーマップ</h1>
+            <p class="text-lg md:text-xl text-gray-600 mt-2">日本 vs エジプト ビジネス文化の比較</p>
+        </header>
+
+        <main>
+            <section id="overview" class="mb-12 bg-white p-6 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold text-center mb-4">文化傾向の全体像</h2>
+                <p class="text-center text-gray-600 mb-6">8つの指標で両国の文化的な「形」を比較します。このチャートは、ビジネスにおける一般的な行動様式の違いを視覚的に捉えるためのものです。</p>
+                <div class="chart-container">
+                    <canvas id="cultureRadarChart"></canvas>
+                </div>
+                <div class="flex justify-center items-center mt-4 space-x-6 text-sm">
+                    <div class="flex items-center">
+                        <span class="w-4 h-4 rounded-full bg-[#1976D2] mr-2"></span>
+                        <span>日本 (Japan)</span>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="w-4 h-4 rounded-full bg-[#D32F2F] mr-2"></span>
+                        <span>エジプト (Egypt)</span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="details" class="mb-12">
+                <h2 class="text-2xl font-bold text-center mb-6">指標別 詳細比較</h2>
+                <p class="text-center text-gray-600 mb-8 max-w-3xl mx-auto">下のボタンをクリックして、各指標の詳細な解説と両国の位置関係を確認してください。選択した指標に応じて、下の表示が動的に切り替わります。</p>
+                <div id="navigation" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2 md:gap-4 mb-8">
+                </div>
+
+                <div id="detail-content" class="bg-white p-6 rounded-xl shadow-lg min-h-[400px] transition-opacity duration-500">
+                    <h3 id="detail-title" class="text-xl font-bold mb-4 text-center"></h3>
+                    <div class="w-full px-4 sm:px-8 py-6">
+                        <div class="flex justify-between text-xs sm:text-sm text-gray-500 mb-2">
+                            <span id="detail-scale-left"></span>
+                            <span id="detail-scale-right"></span>
+                        </div>
+                        <div class="scale-bar">
+                            <div id="dot-jp" class="scale-dot dot-jp" title="日本"></div>
+                            <div id="dot-eg" class="scale-dot dot-eg" title="エジプト"></div>
+                        </div>
+                    </div>
+                    <div class="grid md:grid-cols-2 gap-6 mt-6">
+                        <div>
+                            <h4 class="font-bold text-lg mb-2 border-b-2 border-[#1976D2] pb-1">日本 (Japan)</h4>
+                            <p id="detail-text-jp" class="text-gray-700 leading-relaxed"></p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-lg mb-2 border-b-2 border-[#D32F2F] pb-1">エジプト (Egypt)</h4>
+                            <p id="detail-text-eg" class="text-gray-700 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tips" class="bg-white p-6 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold text-center mb-6">協業のためのヒント</h2>
+                <div class="space-y-4 text-gray-700 max-w-4xl mx-auto">
+                    <div>
+                        <h3 class="font-bold text-lg">コミュニケーション</h3>
+                        <p>日本人と話す際は、言葉にされていない意図を汲み取るよう心がけましょう。エジプト人と話す際は、感情表現が豊かでも個人的な批判ではないと理解することが大切です。</p>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg">意思決定</h3>
+                        <p>日本の「根回し」のプロセスには時間がかかることを理解しましょう。エジプトでは、キーパーソン（意思決定者）を特定し、その人との関係構築に注力することが効果的です。</p>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg">時間管理</h3>
+                        <p>両国間で最も衝突が起きやすいポイントです。日本側はエジプトの柔軟な時間感覚にある程度の寛容さを持つ必要があり、エジプト側は日本のビジネスパートナーとの約束では、時間厳守が信頼の証となることを理解する必要があります。</p>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg">対立への姿勢</h3>
+                        <p>エジプト人との会議で議論が白熱しても、それは関係が悪化した兆候ではありません。日本人は、調和を保ちつつも、必要な場面では自分の意見を明確に伝える努力が求められます。</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-12 py-4 border-t">
+            <p class="text-sm text-gray-500">このレポートはエリン・メイヤー氏の「カルチャー・マップ」フレームワークに基づいています。</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const cultureData = {
+                'communication': {
+                    label: 'コミュニケーション',
+                    scale: ['ローコンテクスト', 'ハイコンテクスト'],
+                    jp_pos: 10,
+                    eg_pos: 8,
+                    jp_text: '世界で最もハイコンテクストな文化の一つ。「空気を読む」「行間を読む」ことが重視され、明確な言葉よりも非言語的なメッセージが重要です。',
+                    eg_text: '日本ほどではありませんが、ハイコンテクストな文化です。言葉の裏にある意図や人間関係が重要視されます。ただし、日本人から見ると、より直接的に感情や意見を表現するように感じられる場面もあります。'
+                },
+                'evaluating': {
+                    label: '評価',
+                    scale: ['直接的フィードバック', '間接的フィードバック'],
+                    jp_pos: 10,
+                    eg_pos: 8,
+                    jp_text: 'ネガティブなフィードバックは非常に間接的に行われます。肯定的な言葉で前置きをしたり、オブラートに包んだ表現を使ったりして、相手の面子を保つことを最優先します。',
+                    eg_text: '日本よりは直接的ですが、公の場で相手の面子を潰すことは避けます。関係性が近ければ、よりストレートな表現が使われることもあります。'
+                },
+                'persuading': {
+                    label: '説得',
+                    scale: ['原理優先', '応用優先'],
+                    jp_pos: 9,
+                    eg_pos: 6,
+                    jp_text: '応用優先の傾向が強いです。まずデータや事例、実践例を示し、そこから結論を導き出すことを好みます。',
+                    eg_text: '原理優先と応用優先の両方の側面を持ちますが、議論では大きな概念や理論から入ることも多いです。情熱的な語り口や人間関係が、データ以上に説得力を持つこともあります。'
+                },
+                'leading': {
+                    label: 'リード',
+                    scale: ['平等主義', '階層主義'],
+                    jp_pos: 8,
+                    eg_pos: 9,
+                    jp_text: '非常に階層主義的です。上司や年長者への敬意が求められ、組織構造は明確なヒエラルキーに基づいています。',
+                    eg_text: '非常に階層主義的です。上司や年長者への敬意が求められ、組織構造は明確なヒエラルキーに基づいています。'
+                },
+                'deciding': {
+                    label: '決断',
+                    scale: ['トップダウン', '合意主義'],
+                    jp_pos: 10,
+                    eg_pos: 2,
+                    jp_text: '典型的な合意主義です。「根回し」や「稟議」といったプロセスを通じて、関係者全員の合意を時間をかけて形成します。',
+                    eg_text: 'トップダウンです。議論は行われますが、最終的な決定はリーダーや権威者が下します。一度決定が下れば、それに従うことが期待されます。'
+                },
+                'trusting': {
+                    label: '信頼',
+                    scale: ['タスクベース', '関係ベース'],
+                    jp_pos: 8,
+                    eg_pos: 9,
+                    jp_text: '関係ベースの信頼を重視します。ビジネスの前に、食事や雑談を通じて個人的な関係を築くことが非常に重要です。',
+                    eg_text: '関係ベースの信頼を重視します。「誰と仕事をするか」が「何を仕事でするか」と同じくらい、あるいはそれ以上に大切にされます。'
+                },
+                'disagreeing': {
+                    label: '見解の相違',
+                    scale: ['対立型', '対立回避型'],
+                    jp_pos: 10,
+                    eg_pos: 3,
+                    jp_text: '極めて対立回避型です。グループの調和を重んじ、公の場で直接的な反論や対立をすることはほとんどありません。',
+                    eg_text: '日本に比べるとはるかに対立型です。議論が白熱し、感情的に意見をぶつけ合うことは健全なことと捉えられます。これは個人的な攻撃ではなく、あくまで議論の一部です。'
+                },
+                'scheduling': {
+                    label: 'スケジューリング',
+                    scale: ['直線的な時間', '柔軟な時間'],
+                    jp_pos: 1,
+                    eg_pos: 9,
+                    jp_text: '非常に直線的な時間（モノクロニック）の文化です。時間は有限な資源と捉え、計画通りに物事を進め、時間厳守を徹底します。',
+                    eg_text: '典型的な柔軟な時間（ポリクロニック）の文化です。時間は流動的で、計画はあくまで目安。人間関係や予期せぬ出来事が優先されます。「インシャラー」という言葉が象徴的です。'
+                }
+            };
+
+            const labels = Object.values(cultureData).map(d => d.label);
+            const jpData = Object.values(cultureData).map(d => d.jp_pos);
+            const egData = Object.values(cultureData).map(d => d.eg_pos);
+
+            const ctx = document.getElementById('cultureRadarChart').getContext('2d');
+            const radarChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '日本 (Japan)',
+                        data: jpData,
+                        backgroundColor: 'rgba(25, 118, 210, 0.2)',
+                        borderColor: 'rgba(25, 118, 210, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(25, 118, 210, 1)'
+                    }, {
+                        label: 'エジプト (Egypt)',
+                        data: egData,
+                        backgroundColor: 'rgba(211, 47, 47, 0.2)',
+                        borderColor: 'rgba(211, 47, 47, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(211, 47, 47, 1)'
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                color: '#DDDDDD'
+                            },
+                            grid: {
+                                color: '#DDDDDD'
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 12
+                                },
+                                color: '#333333'
+                            },
+                            ticks: {
+                                backdropColor: '#FDFBF8',
+                                color: '#777777',
+                                stepSize: 2,
+                                beginAtZero: true,
+                                max: 10,
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+
+            const navigationContainer = document.getElementById('navigation');
+            const detailTitle = document.getElementById('detail-title');
+            const detailScaleLeft = document.getElementById('detail-scale-left');
+            const detailScaleRight = document.getElementById('detail-scale-right');
+            const dotJp = document.getElementById('dot-jp');
+            const dotEg = document.getElementById('dot-eg');
+            const detailTextJp = document.getElementById('detail-text-jp');
+            const detailTextEg = document.getElementById('detail-text-eg');
+            const detailContent = document.getElementById('detail-content');
+
+            let activeDimension = 'communication';
+
+            function updateView(dimensionKey) {
+                activeDimension = dimensionKey;
+                const data = cultureData[dimensionKey];
+
+                detailContent.style.opacity = 0;
+
+                setTimeout(() => {
+                    detailTitle.textContent = data.label;
+                    detailScaleLeft.textContent = data.scale[0];
+                    detailScaleRight.textContent = data.scale[1];
+                    
+                    dotJp.style.left = `${(data.jp_pos - 1) / 9 * 100}%`;
+                    dotEg.style.left = `${(data.eg_pos - 1) / 9 * 100}%`;
+
+                    detailTextJp.textContent = data.jp_text;
+                    detailTextEg.textContent = data.eg_text;
+                    
+                    detailContent.style.opacity = 1;
+                }, 300);
+
+                document.querySelectorAll('.nav-button').forEach(btn => {
+                    if (btn.dataset.dimension === dimensionKey) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+            }
+
+            Object.keys(cultureData).forEach(key => {
+                const button = document.createElement('button');
+                button.textContent = cultureData[key].label;
+                button.dataset.dimension = key;
+                button.className = 'nav-button w-full text-sm py-3 px-2 bg-white text-gray-700 rounded-lg shadow hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00529B]';
+                button.addEventListener('click', () => updateView(key));
+                navigationContainer.appendChild(button);
+            });
+
+            updateView('communication');
+        });
+    </script>
+</body>
+</html>
