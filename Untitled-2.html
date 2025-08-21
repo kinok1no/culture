@@ -16,8 +16,8 @@
     <style>
         body {
             font-family: 'Noto Sans JP', sans-serif;
-            background-color: #FDFBF8;
-            color: #333333;
+            background-color: #F2F2F2;
+            color: #2D3748;
         }
         .chart-container {
             position: relative;
@@ -74,7 +74,7 @@
                 <div class="chart-container">
                     <canvas id="cultureRadarChart"></canvas>
                 </div>
-                <div class="flex justify-center items-center mt-4 space-x-6 text-sm">
+                <div class="flex justify-center items-center mt-4 space-x-6 text-sm" >
                     <div class="flex items-center">
                         <span class="w-4 h-4 rounded-full bg-[#1976D2] mr-2"></span>
                         <span>日本 (Japan)</span>
@@ -227,7 +227,7 @@
                         label: '日本 (Japan)',
                         data: jpData,
                         backgroundColor: 'rgba(25, 118, 210, 0.2)',
-                        borderColor: 'rgba(25, 118, 210, 1)',
+                        borderColor: '#4299E1',
                         borderWidth: 2,
                         pointBackgroundColor: 'rgba(25, 118, 210, 1)'
                     }, {
@@ -318,7 +318,7 @@
                 const button = document.createElement('button');
                 button.textContent = cultureData[key].label;
                 button.dataset.dimension = key;
-                button.className = 'nav-button w-full text-sm py-3 px-2 bg-white text-gray-700 rounded-lg shadow hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00529B]';
+                button.className = 'nav-button w-full text-sm py-3 px-2 bg-white text-gray-700 rounded-lg shadow hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#4299E1]';
                 button.addEventListener('click', () => updateView(key));
                 navigationContainer.appendChild(button);
             });
